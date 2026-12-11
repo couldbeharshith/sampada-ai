@@ -2,9 +2,7 @@ import './globals.css'
 import type { Metadata } from 'next'
 
 import { ThemeProvider } from "@/components/global/theme-provider"
-import QueryProvider from "@/components/global/query-provider";
 import { Toaster } from "@/components/ui/sonner"
-
 
 export const metadata: Metadata = {
   title: 'Sampada AI',
@@ -19,16 +17,14 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full" suppressHydrationWarning>
       <body className="h-full font-sans">
-          <QueryProvider>
-            <ThemeProvider
-              attribute="class"
-              defaultTheme="system"
-              enableSystem
-              disableTransitionOnChange
-            >
-              {children}
-            </ThemeProvider>
-          </QueryProvider>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          {children}
+        </ThemeProvider>
         <Toaster />
       </body>
     </html>

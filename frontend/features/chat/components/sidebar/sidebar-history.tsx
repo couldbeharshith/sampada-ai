@@ -1,7 +1,7 @@
 "use client";
 
 import { isToday, isYesterday, subMonths, subWeeks } from "date-fns";
-import { MessageSquare, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { MessageSquare, MoreHorizontal, Pencil, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -22,12 +22,17 @@ export function SidebarHistory() {
   const [title, setTitle] = useState("");
   const [pending, setPending] = useState(false);
 
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
   const now = new Date();
+  const weekAgo = subWeeks(now, 1);
+  const monthAgo = subMonths(now, 1);
   const groups = { Today: [], Yesterday: [], "Last week": [], "Last month": [], Older: [] } as Record<string, Conversation[]>;
   for (const chat of conversations) {
+    if (query && !chat.title.toLowerCase().includes(query)) continue;
     const date = new Date(chat.updated_at);
     const group = isToday(date) ? "Today" : isYesterday(date) ? "Yesterday" :
-      date > subWeeks(now, 1) ? "Last week" : date > subMonths(now, 1) ? "Last month" : "Older";
+      date > weekAgo ? "Last week" : date > monthAgo ? "Last month" : "Older";
     groups[group].push(chat);
   }
 
@@ -50,7 +55,15 @@ export function SidebarHistory() {
 
   return (
     <SidebarGroup className="px-3">
-      <SidebarGroupLabel>Chat history</SidebarGroupLabel>
+      <div className="sticky top-0 z-10 bg-sidebar pb-2">
+        <SidebarGroupLabel>Chat history</SidebarGroupLabel>
+        <label className="relative block">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input type="search" aria-label="Search chats" placeholder="Search chats" className="h-9 border-transparent bg-background/70 pl-8 shadow-none dark:bg-background/70" value={search}
+            onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape" && search) { event.stopPropagation(); setSearch(""); } }} />
+        </label>
+      </div>
+      {historyState === "ready" && query && Object.values(groups).every((group) => !group.length) && <p role="status" className="px-2 py-2 text-sm text-muted-foreground">No matching chats.</p>}
       {historyState === "loading" && <p className="px-2 text-xs text-muted-foreground">Loading history…</p>}
       {historyState === "error" && (
         <div className="space-y-2 px-2 py-1 text-xs text-muted-foreground">
@@ -58,7 +71,7 @@ export function SidebarHistory() {
           <Button type="button" size="sm" variant="outline" onClick={() => void refreshConversations()}>Retry</Button>
         </div>
       )}
-      {historyState === "ready" && !conversations.length && <p className="px-2 text-xs text-muted-foreground">Recent chats will appear here.</p>}
+      {historyState === "ready" && !query && !conversations.length && <p className="px-2 text-xs text-muted-foreground">Recent chats will appear here.</p>}
       {Object.entries(groups).map(([label, chats]) => chats.length > 0 && (
         <div key={label} className="mb-3">
           <p className="px-2 pb-1 pt-2 text-xs font-medium text-muted-foreground">{label}</p>

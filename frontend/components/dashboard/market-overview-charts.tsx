@@ -16,12 +16,22 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart"
 
-function sampleSeries(start: number, end: number) {
-  return Array.from({ length: 40 }, (_, time) => {
-    const progress = time / 39;
-    const variation = Math.sin(progress * Math.PI) * Math.sin(time * 1.4) * start * 0.00025;
-    return { time, value: start + (end - start) * progress + variation };
-  });
+function sampleSeries(start: number, end: number, seed: number, volatility = 0.001) {
+  // Seed each random walk so the same snapshot renders on the server and client.
+  const steps = 100
+  const prices = [start]
+  for (let i = 1; i <= steps; i++) {
+    seed = (seed * 16807) % 2147483647
+    const change = (seed / 2147483647 - 0.5) * start * volatility
+    prices.push(prices[i - 1] + change)
+  }
+
+  // Spread the closing adjustment across the session to avoid a final jump.
+  const adjustment = end - prices[steps]
+  return prices.map((price, time) => ({
+    time,
+    value: Number((price + adjustment * (time / steps)).toFixed(2)),
+  }))
 }
 
 const marketData = [
@@ -32,7 +42,7 @@ const marketData = [
     change: "-12.6",
     changePercent: "0.05%",
     trend: "down" as const,
-    data: sampleSeries(26215.55, 26202.95),
+    data: sampleSeries(26215.55, 26202.95, 912),
     color: "hsl(0, 84%, 60%)",
   },
   {
@@ -42,7 +52,7 @@ const marketData = [
     change: "-13.71",
     changePercent: "0.02%",
     trend: "down" as const,
-    data: sampleSeries(85720.38, 85706.67),
+    data: sampleSeries(85720.38, 85706.67, 1231),
     color: "hsl(0, 84%, 60%)",
   },
   {
@@ -52,7 +62,7 @@ const marketData = [
     change: "+15.4",
     changePercent: "0.03%",
     trend: "up" as const,
-    data: sampleSeries(59737.30, 59752.7),
+    data: sampleSeries(59737.30, 59752.7, 71),
     color: "hsl(173, 58%, 39%)",
   },
   {
@@ -62,7 +72,7 @@ const marketData = [
     change: "-346.26",
     changePercent: "0.38%",
     trend: "down" as const,
-    data: sampleSeries(91305.56, 90959.30),
+    data: sampleSeries(91305.56, 90959.30, 717, 0.003),
     color: "hsl(0, 84%, 60%)",
   },
 ]
@@ -75,15 +85,15 @@ const chartConfig = {
 
 export function MarketOverviewCharts() {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-x-2 gap-y-1 rounded-xl bg-card py-1 sm:grid-cols-2 xl:grid-cols-4">
       {marketData.map((market) => (
-        <Card key={market.name} className="flex flex-col justify-between overflow-hidden gap-3 bg-card py-4">
+        <Card key={market.name} className="flex flex-col justify-between overflow-hidden gap-2 border-0 bg-transparent py-3 shadow-none">
           <CardHeader className="flex flex-row items-start justify-between space-y-0 px-4">
             <div className="space-y-1">
               <CardTitle className="text-base font-bold text-foreground">
                 {market.name}
               </CardTitle>
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              <p className="text-xs text-muted-foreground">
                 {market.symbol}
               </p>
             </div>
@@ -103,7 +113,7 @@ export function MarketOverviewCharts() {
           </CardHeader>
           <CardContent className="p-0">
              <div className="px-4 pb-2">
-                <span className="text-xl font-bold tracking-tight">{market.value}</span>
+                <span className="text-xl font-semibold tracking-tight tabular-nums">{market.value}</span>
              </div>
             <div className="h-[60px] w-full">
               <ChartContainer config={chartConfig} className="h-full w-full min-w-0">
@@ -129,10 +139,10 @@ export function MarketOverviewCharts() {
                   <YAxis domain={['dataMin', 'dataMax']} hide />
                   <Area
                     dataKey="value"
-                    type="monotone"
+                    type="linear"
                     stroke={market.color}
                     fill={`url(#fill-${market.name.replaceAll(/[^a-z0-9]/gi, "")})`}
-                    strokeWidth={2}
+                    strokeWidth={1.5}
                     dot={false}
                     isAnimationActive={false}
                   />

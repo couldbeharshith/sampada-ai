@@ -14,7 +14,7 @@ export function Messages({ isLoading, messages }: { isLoading: boolean; messages
   return (
     <main className="relative flex min-h-0 flex-1 flex-col">
       <div ref={container} onScroll={onScroll} className="flex-1 overflow-y-auto" aria-label="Conversation">
-        <div ref={content} className="flex flex-col gap-7 py-6 sm:py-8">
+        <div ref={content} className="flex flex-col gap-5 py-4 sm:py-6">
           {messages.map((message) => (
             <div key={message.id} className="min-w-0">
               {message.toolInvocations?.map((call) => <ToolResultDisplay key={call.toolCallId} toolCall={call} />)}

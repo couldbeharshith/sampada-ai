@@ -40,10 +40,10 @@ const newsUpdates = [
 export function LatestUpdates() {
   return (
     <section className="space-y-4">
-      <h2 className="text-xl font-semibold tracking-tight">News from the snapshot</h2>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <h2 className="text-base font-semibold tracking-tight">News from the snapshot</h2>
+      <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
         {newsUpdates.map(({ id, title, source, category }) => (
-          <article key={id} className="space-y-2 rounded-xl border bg-card p-4">
+          <article key={id} className="space-y-1">
             <p className="text-xs font-medium text-muted-foreground">{source} · {category}</p>
             <h3 className="text-sm font-medium leading-relaxed">{title}</h3>
           </article>

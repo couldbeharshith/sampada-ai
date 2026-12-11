@@ -21,18 +21,8 @@ export const headerConfig: HeaderConfig = {
     icon: "shield"
   },
   navigationLinks: [
-    { 
-    href: "/", 
-    label: "Home" 
-  },
-  { 
-    href: "/dashboard", 
-    label: "Dashboard" 
-  },
-  { 
-    href: "/chat", 
-    label: "Chat" 
-  },
-  { href: "/about", label: "About" }
-  ]
+    { href: "/chat", label: "Chat" },
+    { href: "/dashboard", label: "Market dashboard" },
+    { href: "/about", label: "About" },
+  ],
 }

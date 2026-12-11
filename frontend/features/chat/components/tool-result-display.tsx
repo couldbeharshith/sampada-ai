@@ -32,8 +32,8 @@ export const ToolResultDisplay = memo(function ToolResultDisplay({ toolCall }: {
   const Icon = details.icon;
 
   return (
-    <div className="mx-auto mb-3 w-full max-w-4xl px-4 sm:px-8">
-      <div className="rounded-xl border bg-card">
+    <div className="mx-auto mb-3 w-full max-w-3xl px-4 sm:px-6">
+      <div className="rounded-xl bg-muted">
         {toolCall.state === "result" ? (
           <CompletedTool toolCall={toolCall} label={details.label} icon={Icon} />
         ) : (

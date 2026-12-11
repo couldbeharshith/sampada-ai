@@ -5,6 +5,7 @@ import { generateText, type Message } from "ai";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { getUser } from "./hooks/get-user";
 import { getChatModel } from "./lib/ai/providers/providers";
+import { researchPrompts } from "./lib/research-prompts";
 
 export async function saveMessages(messages: Message[], conversationId: string) {
   const supabase = await createSupabaseServer();
@@ -37,7 +38,7 @@ export async function saveMessages(messages: Message[], conversationId: string) 
     .eq("id", conversationId).eq("user_id", user.id).lt("updated_at", updatedAt);
   const operations = [update];
   if (conversation.title === "New Chat" && firstUserMessage?.content) {
-    const title = shortTitle(firstUserMessage.content);
+    const title = suggestedTitleFor(firstUserMessage.content) ?? fallbackTitle(firstUserMessage.content);
     operations.push(supabase.from("conversations").update({ title })
       .eq("id", conversationId).eq("user_id", user.id).eq("title", "New Chat"));
   }
@@ -58,14 +59,16 @@ export async function generateChatTitle(conversationId: string) {
   if (!conversation || !firstMessage) return;
 
   const content = firstMessage.content;
-  const fallback = shortTitle(content);
+  const suggestedTitle = suggestedTitleFor(content);
+  const fallback = suggestedTitle ?? fallbackTitle(content);
   // Existing database triggers may have already written the legacy preview.
-  const preview = content.length > 50 ? content.slice(0, 47) + "..." : content;
+  const characters = Array.from(content);
+  const preview = characters.length > 50 ? characters.slice(0, 47).join("") + "..." : content;
   if (!["New Chat", fallback, preview].includes(conversation.title)) return;
 
   let title = fallback;
   const { model, key } = getChatModel("gpt-4o-mini");
-  if (key && process.env[key]?.trim()) {
+  if (!suggestedTitle && key && process.env[key]?.trim()) {
     try {
       const result = await generateText({
         model,
@@ -81,9 +84,23 @@ export async function generateChatTitle(conversationId: string) {
     }
   }
 
+  if (title === conversation.title) return;
   const { error } = await supabase.from("conversations").update({ title })
     .eq("id", conversationId).eq("user_id", user.id).eq("title", conversation.title);
   if (error) console.error("Could not update chat title", error.code);
+}
+
+function suggestedTitleFor(content: string) {
+  return researchPrompts.find((prompt) => prompt.action === content)?.title;
+}
+
+function fallbackTitle(content: string) {
+  const topic = content
+    .replace(/https?:\/\/\S+/gi, "linked document")
+    .replace(/^(?:please\s+)?(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:help me\s+)?/i, "")
+    .trim();
+  const title = shortTitle(topic || content).replace(/(?:\s+(?:a|an|the|to|and|or|for|of|in|with))+$/i, "");
+  return title.charAt(0).toUpperCase() + title.slice(1);
 }
 
 function shortTitle(text: string) {

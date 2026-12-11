@@ -36,12 +36,12 @@ const moverGroups = { Gainers: gainers, Losers: losers, Active: active };
 
 export function MarketSidebar() {
   return (
-    <aside className="min-w-0 space-y-5">
-      <section id="watchlist" className="scroll-mt-4 rounded-2xl border bg-card p-4">
+    <aside className="min-w-0 space-y-6 self-start rounded-xl bg-card p-4">
+      <section id="watchlist" className="scroll-mt-20">
         <h2 className="mb-2 font-semibold">Watchlist</h2>
         <StockList stocks={watchlist} />
       </section>
-      <section className="rounded-2xl border bg-card p-4">
+      <section>
         <h2 className="mb-3 font-semibold">Market movers</h2>
         <Tabs defaultValue="Gainers">
           <TabsList aria-label="Market movers">
@@ -58,13 +58,13 @@ export function MarketSidebar() {
 
 function StockList({ stocks }: { stocks: typeof watchlist }) {
   return (
-    <ul className="divide-y">
+    <ul className="space-y-0.5">
       {stocks.map((stock) => (
         <li key={stock.symbol}>
           <Link
             href={`/chat?${new URLSearchParams({ q: `Analyze ${stock.name} (${stock.symbol}).` })}`}
             prefetch={false}
-            className="group grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md py-3 hover:bg-accent focus-visible:outline-2"
+            className="group grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-1.5 py-2 hover:bg-accent focus-visible:outline-2"
           >
             <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-xs font-semibold text-primary">{stock.symbol.slice(0, 2)}</span>
             <span className="min-w-0">

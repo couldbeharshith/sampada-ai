@@ -7,14 +7,16 @@ async function openHistory(page: Page, mobile: boolean) {
 test("opens a new chat, streams and reloads it, then renames and deletes it", async ({ page, isMobile }, testInfo) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "What are you researching?" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Notepad Summary/ })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("chat-workspace.png") });
+  await page.getByRole("tab", { name: "Markets", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("button", { name: /^Notepad summary/ })).toBeVisible();
   const conversation = page.url();
   const favicon = await page.locator('link[rel="icon"]').first().getAttribute("href");
   expect(favicon).toContain("/favicon.ico");
   expect((await page.request.get(favicon!)).ok()).toBe(true);
 
-  const model = page.getByLabel("Chat model", { exact: true });
+  const model = page.getByLabel("Chat model", { exact: true }).filter({ visible: true });
   await expect(model).toHaveText("OpenAI");
   await model.press("Enter");
   await expect(page.getByRole("option")).toHaveText(["OpenAI", "Gemini", "Groq"]);
@@ -42,6 +44,10 @@ test("opens a new chat, streams and reloads it, then renames and deletes it", as
   await page.screenshot({ path: testInfo.outputPath("chat-transcript.png") });
 
   await openHistory(page, isMobile);
+  const searchChats = page.getByRole("searchbox", { name: "Search chats" });
+  await searchChats.fill("no-match-" + id);
+  await expect(page.getByText("No matching chats.")).toBeVisible();
+  await searchChats.fill(String(id));
   await page.getByRole("button", { name: `Options for ${title}` }).click();
   await page.getByRole("menuitem", { name: "Rename" }).click();
   await page.getByRole("textbox", { name: "Chat title" }).fill(`Reviewed ${title}`);
@@ -56,12 +62,50 @@ test("opens a new chat, streams and reloads it, then renames and deletes it", as
   await expect(page.getByText("This page could not be found.")).toBeVisible();
 });
 
+test("names a suggested research chat and preserves its title on reload", async ({ page }) => {
+  await page.goto("/chat");
+  await page.getByRole("tab", { name: "Sample policy" }).click();
+  await page.getByRole("button", { name: /^Identify coverage gaps/ }).click();
+  const heading = page.getByRole("banner").getByText("Identify coverage gaps", { exact: true });
+  await expect(heading).toBeVisible();
+  await expect(page.getByRole("article", { name: "Assistant response" })).toBeVisible();
+  await page.reload();
+  await expect(heading).toBeVisible();
+});
+
+test("starts market research and keeps the composer ready for a follow-up", async ({ page, isMobile }) => {
+  await page.goto("/chat");
+  await page.getByRole("button", { name: /^Screen for growth/ }).click();
+  const responses = page.getByRole("article", { name: "Assistant response" });
+  await expect(responses.first().getByText("documented exclusions", { exact: true })).toBeVisible();
+  const composer = page.getByRole("textbox", { name: "Message" });
+  await composer.fill("Explain the filters in more detail.");
+  await expect(page.getByRole("button", { name: "Send message" })).toBeEnabled();
+  await composer.press("Enter");
+  await expect(responses.nth(1)).toBeVisible();
+  await expect(composer).toBeFocused();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  if (isMobile) await page.getByRole("button", { name: "Toggle menu" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "About" }).click();
+  await expect(page.getByRole("heading", { name: "About Sampada AI" })).toBeVisible();
+});
+
+test("keeps a readable title when the title service is unavailable", async ({ page }) => {
+  await page.goto("/chat");
+  const composer = page.getByRole("textbox", { name: "Message" });
+  await composer.fill("Could you please compare term insurance plans for families?");
+  await composer.press("Enter");
+  await expect(page.getByRole("banner").getByText("Compare term insurance plans", { exact: true })).toBeVisible();
+});
+
 test("navigates dashboard data and carries a research draft into chat", async ({ page }, testInfo) => {
   await page.goto("/dashboard");
   await expect(page).toHaveTitle("Sampada AI");
   await expect(page.getByRole("heading", { name: "Market overview" })).toBeVisible();
   await expect(page.getByText("Sample snapshot", { exact: false })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("dashboard.png"), fullPage: true });
+  await page.getByRole("navigation", { name: "Dashboard sections" }).getByRole("link", { name: "Watchlist" }).click();
+  await expect(page.locator("#watchlist")).toBeInViewport();
   await page.getByRole("tab", { name: "Losers" }).click();
   await expect(page.getByRole("link", { name: /Paytm/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
@@ -70,7 +114,8 @@ test("navigates dashboard data and carries a research draft into chat", async ({
   await page.getByRole("button", { name: "Toggle theme" }).click();
   await page.getByRole("menuitem", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
-  await page.screenshot({ path: testInfo.outputPath("chat-dark.png") });
+  await expect(page.getByRole("menuitem", { name: "Dark" })).toBeHidden();
+  await page.screenshot({ path: testInfo.outputPath("chat-dark.png"), animations: "disabled" });
 });
 
 test("shows provider failures and transcribes a recording", async ({ page }) => {
@@ -88,7 +133,7 @@ test("shows provider failures and transcribes a recording", async ({ page }) => 
 
 test("streams with Groq and retries with OpenAI after an API key failure", async ({ page }) => {
   await page.goto("/chat", { waitUntil: "networkidle" });
-  const model = page.getByLabel("Chat model", { exact: true });
+  const model = page.getByLabel("Chat model", { exact: true }).filter({ visible: true });
   await model.click();
   await page.getByRole("option", { name: "Groq" }).click();
   const composer = page.getByRole("textbox", { name: "Message" });

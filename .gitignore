@@ -68,3 +68,5 @@ backend/Policy documents/
 # Browser test output
 playwright-report/
 test-results/
+
+temp/

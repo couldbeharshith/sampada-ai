@@ -16,32 +16,37 @@ const researchLinks = [
 
 export default function DashboardPage() {
   return (
-    <div className="mx-auto max-w-[1400px] space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b pb-5">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-sm font-medium text-primary"><ChartNoAxesCombined className="size-4" /> India markets</div>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Market overview</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Sample snapshot · 29 Nov 2025 (IST) · Market closed</p>
+    <div className="mx-auto max-w-[1400px] space-y-4 sm:space-y-5">
+      <header className="flex flex-wrap items-end justify-between research-desk gap-3">
+        <div className="research-engraving" aria-hidden />
+        <div className="relative">
+          <div className="mb-1 flex items-center gap-1.5 text-xs font-medium opacity-80"><ChartNoAxesCombined className="size-4" /> India markets</div>
+          <h1 className="font-display text-3xl leading-tight tracking-tight sm:text-4xl">Market overview</h1>
+          <p className="mt-1.5 text-xs leading-relaxed opacity-85">Sample snapshot · 29 Nov 2025 (IST) · Market closed</p>
         </div>
-        <Button asChild><Link href="/chat" prefetch={false}><MessageSquare /> Open chat <ArrowUpRight /></Link></Button>
+        <Button size="sm" asChild className="relative bg-white text-slate-900 hover:bg-slate-100"><Link href="/chat" prefetch={false}><MessageSquare /> Open chat <ArrowUpRight /></Link></Button>
       </header>
-      <section aria-label="Market indices"><MarketOverviewCharts /></section>
-      <div className="grid min-w-0 gap-7 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
-        <div className="min-w-0 space-y-7">
-          <section className="rounded-2xl border bg-card p-4 sm:p-6">
-            <h2 className="text-lg font-semibold">Research the market</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Choose a question to start a new chat, or jump to the sample watchlist.</p>
+      <nav aria-label="Dashboard sections" className="flex flex-wrap gap-x-2 gap-y-0.5 text-[0.8125rem] font-medium">
+        {[["Indices", "indices"], ["Research", "research"], ["Market summary", "summary"], ["Latest updates", "updates"], ["Watchlist", "watchlist"]].map(([label, id]) => (
+          <a key={id} href={`#${id}`} className="rounded-md px-3 py-2 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2">{label}</a>
+        ))}
+      </nav>
+      <section id="indices" className="scroll-mt-20" aria-label="Market indices"><MarketOverviewCharts /></section>
+      <div className="grid min-w-0 gap-7 xl:gap-10 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+        <div className="min-w-0 space-y-8">
+          <section id="research" className="scroll-mt-20">
+            <h2 className="text-base font-semibold">Research the market</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Choose a topic to open an editable chat draft.</p>
             <div className="mt-4 flex flex-wrap gap-2">
               {researchLinks.map(({ label, query }) => (
-                <Button key={label} size="sm" variant="outline" asChild>
+                <Button key={label} size="sm" variant="secondary" asChild>
                   <Link href={`/chat?${new URLSearchParams({ q: query })}`} prefetch={false}>{label} <ArrowUpRight /></Link>
                 </Button>
               ))}
-              <Button size="sm" variant="ghost" asChild><a href="#watchlist">Watchlist</a></Button>
             </div>
           </section>
-          <MarketNarrative />
-          <LatestUpdates />
+          <section id="summary" className="scroll-mt-20"><MarketNarrative /></section>
+          <section id="updates" className="scroll-mt-20"><LatestUpdates /></section>
         </div>
         <MarketSidebar />
       </div>

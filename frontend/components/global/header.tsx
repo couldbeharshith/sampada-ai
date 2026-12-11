@@ -12,11 +12,11 @@ export function Header({ config }: { config: HeaderConfig }) {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-[1450px] items-center justify-between gap-3 px-4 sm:px-6">
+    <header className="sticky top-0 z-40 bg-background/95 backdrop-blur">
+      <div className="mx-auto flex h-13 max-w-[1450px] items-center justify-between gap-3 px-4 sm:px-6">
         <Link href="/" prefetch={false} className="flex items-center gap-2 rounded-lg font-semibold tracking-tight">
           {config.brand.icon === "shield" && (
-            <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground"><ShieldCheck className="size-5" /></span>
+            <span className="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground"><ShieldCheck className="size-4" /></span>
           )}
           {config.brand.title}
         </Link>
